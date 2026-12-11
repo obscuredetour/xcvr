@@ -78,6 +78,7 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
       { keys: ['Space'], action: 'Pause or resume' },
       { keys: [deleteKeys], action: 'Remove' },
       { keys: [`shift+${deleteKeys}`], action: 'Remove and delete files' },
+      { keys: ['mod+shift+K'], action: 'Clean up (find torrents to remove)' },
       { keys: ['mod+ArrowDown'], action: 'Open (through Settings › Paths)' },
       { keys: ['mod+R'], action: isMac ? 'Show in Finder' : 'Show in the file manager' },
       { keys: ['F2'], action: 'Rename' },

@@ -180,6 +180,11 @@ struct Seed {
     down: f64,
     up: f64,
     added_days: f64,
+    /// Upload ratio, for a complete one; 0 for one from its hash (0.4 to 6.8).
+    ratio: f64,
+    /// Days since it last uploaded (0: now). Keep `up` at 0 for one that's seeding,
+    /// or its uploads make it active again.
+    idle_days: f64,
     tracker: &'static str,
     warning: Option<&'static str>,
     comment: &'static str,
@@ -204,6 +209,8 @@ const SEEDS: &[Seed] = &[
         down: 4.2 * MB,
         up: 180e3,
         added_days: 0.02,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: FEDORA,
         warning: None,
         comment: "Fedora Workstation 43 Live",
@@ -225,6 +232,8 @@ const SEEDS: &[Seed] = &[
         down: 3.4 * MB,
         up: 95e3,
         added_days: 0.05,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "Blender Foundation | mango.blender.org",
@@ -241,6 +250,8 @@ const SEEDS: &[Seed] = &[
         down: 2.1 * MB,
         up: 60e3,
         added_days: 0.01,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "Arch Linux 2026.10.01 (www.archlinux.org)",
@@ -257,6 +268,8 @@ const SEEDS: &[Seed] = &[
         down: 0.9 * MB,
         up: 40e3,
         added_days: 2.0,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "Wikimedia dump",
@@ -277,6 +290,8 @@ const SEEDS: &[Seed] = &[
         down: 0.6 * MB,
         up: 12e3,
         added_days: 0.3,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: ARCHIVE,
         warning: Some("Tracker gave a warning: Could not connect to tracker"),
         comment: "This content hosted at the Internet Archive",
@@ -293,6 +308,8 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 0.0,
         added_days: 0.004,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "",
@@ -309,6 +326,8 @@ const SEEDS: &[Seed] = &[
         down: 3.0 * MB,
         up: 0.0,
         added_days: 0.01,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "",
@@ -325,6 +344,8 @@ const SEEDS: &[Seed] = &[
         down: 2.5 * MB,
         up: 0.0,
         added_days: 1.2,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "",
@@ -341,6 +362,8 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 0.0,
         added_days: 6.0,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "OpenStreetMap data © OpenStreetMap contributors, ODbL",
@@ -357,6 +380,8 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 310e3,
         added_days: 12.0,
+        ratio: 2.5,
+        idle_days: 0.0,
         tracker: UBUNTU,
         warning: None,
         comment: "Ubuntu CD releases.ubuntu.com",
@@ -373,6 +398,8 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 120e3,
         added_days: 21.0,
+        ratio: 0.8,
+        idle_days: 0.0,
         tracker: DEBIAN,
         warning: None,
         comment: "\"Debian CD from cdimage.debian.org\"",
@@ -389,6 +416,8 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 45e3,
         added_days: 18.0,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "",
@@ -405,6 +434,8 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 85e3,
         added_days: 40.0,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "Big Buck Bunny, Sunflower version. Blender Foundation | peach.blender.org",
@@ -427,6 +458,8 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 140e3,
         added_days: 33.0,
+        ratio: 0.0,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "Durian Open Movie | durian.blender.org",
@@ -443,6 +476,8 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 0.0,
         added_days: 9.0,
+        ratio: 0.6,
+        idle_days: 8.0,
         tracker: OPEN,
         warning: None,
         comment: "Blender Studio",
@@ -460,8 +495,10 @@ const SEEDS: &[Seed] = &[
         done: 1.0,
         start: Start::Seeding,
         down: 0.0,
-        up: 22e3,
+        up: 0.0,
         added_days: 55.0,
+        ratio: 0.3,
+        idle_days: 30.0,
         tracker: ARCHIVE,
         warning: None,
         comment: "This content hosted at the Internet Archive",
@@ -486,6 +523,8 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 64e3,
         added_days: 70.0,
+        ratio: 6.2,
+        idle_days: 0.0,
         tracker: OPEN,
         warning: None,
         comment: "Released under a Creative Commons Attribution Non-Commercial Share Alike license",
@@ -502,6 +541,9 @@ const SEEDS: &[Seed] = &[
         down: 0.0,
         up: 0.0,
         added_days: 4.0,
+        // Stopped at the seed ratio (2): finished.
+        ratio: 2.3,
+        idle_days: 3.0,
         tracker: OPEN,
         warning: None,
         comment: "",
@@ -977,10 +1019,19 @@ impl Mock {
                 sim.done_date = added + 1800 + i64::from(sim.byte(2)) * 20;
                 sim.secs_down = 1800.0;
                 sim.secs_seed = age - 1800.0;
-                sim.uploaded = sim.have * (0.4 + f64::from(sim.byte(6)) / 40.0);
+                let ratio = if seed.ratio > 0.0 { seed.ratio } else { 0.4 + f64::from(sim.byte(6)) / 40.0 };
+                sim.uploaded = sim.have * ratio;
             } else {
                 sim.secs_down = age.min(86_400.0);
                 sim.uploaded = sim.have * 0.15;
+            }
+            // Idle since then: for Clean Up's "no activity" rule. A stopped one stopped seeding then too.
+            if seed.idle_days > 0.0 {
+                let idle = seed.idle_days * 86_400.0;
+                sim.activity = now - idle as i64;
+                if status == Status::Stopped && seed.done >= 1.0 {
+                    sim.secs_seed = (sim.secs_seed - idle).max(0.0);
+                }
             }
             sim.warning = seed.warning.map(str::to_owned);
             sim.comment = seed.comment.to_owned();

@@ -49,8 +49,10 @@ xcvr/
     transmission/            RPC client, types, poller diff, completion detection. No Tauri.
     app/                     Tauri shell: commands, poller task, tray, notifications, handlers, keychain
       ui/                    Solid + TS + Tailwind v4 (from Magnitide)
-  packaging/arch/PKGBUILD
-  docs/architecture.md
+  packaging/aur/transceiver-bin/   the Arch package (the release `.deb`, repackaged)
+  install.sh                 the AppImage installer for any Linux distribution
+  scripts/                   container tests, AUR update
+  docs/releasing.md
 ```
 
 The `transmission` crate has no Tauri dependency, following Magnitide's rule of keeping business logic out of commands. Its tests run against a mock server and a Transmission container.
@@ -93,7 +95,7 @@ Each phase ends with something runnable on both the Mac and the CachyOS machine.
 **2. `transmission` crate**
 - Client: config, session-id retry, Basic auth, typed requests and responses for every method above, error mapping.
 - Tests: mock server (409 retry, 401, RPC error); integration tests against a throwaway `linuxserver/transmission` container (pinned to 4.1.x); one read-only smoke test against the mini, behind an env var.
-- Done: 12 unit tests, 11 mock-server tests, 6 container tests against 4.1.3 (`scripts/test-container.sh`), and the smoke test (checked against a container; still to run against the mini).
+- Done: 12 unit tests, 11 mock-server tests, 6 container tests against 4.1.3 (`scripts/test-container.sh`), and the smoke test (checked against a container). The mini itself is covered by daily use: first with Transmission 4.1.x as its GUI app, and since late November 2026 with 4.1.x in a Docker container.
 
 **3. Poller + connection**
 - Tokio task in the app crate; diff and completion logic in the `transmission` crate, with unit tests.
@@ -121,7 +123,7 @@ Each phase ends with something runnable on both the Mac and the CachyOS machine.
   - Status and label filters combine. Search matches names and labels, ignoring case and accents.
   - Click, ⌘-click and Shift-click select; double-click opens the inspector, which shows a summary for now.
   - Cells read the live store, so a speed change repaints only that cell.
-  - Still to do: check it on CachyOS.
+  - Checked on CachyOS, where it's in daily use.
 
 **5. Actions + add**
 - Row and bulk actions: start, start now, stop, verify, reannounce, queue moves, remove (confirm dialog, optional data delete).
@@ -191,23 +193,52 @@ Each phase ends with something runnable on both the Mac and the CachyOS machine.
 **10. Clean up view**
 - A dialog or saved view that lists candidates: seeding longer than N days, ratio above X, no upload activity in N days, or finished (hit its seed limit).
 - Checkbox list with totals (space freed), bulk remove with or without data. All from fields the poller already has, so it's cheap.
+- Done:
+  - **Matching (`cleanup.ts`):** pure functions over the polled torrents, no new RPC fields. A `Condition` is one test (seeding longer than N days, ratio above X, no activity for N days, finished); `meets` combines a list with "any" or "all", and no conditions match nothing. Saved filters can reuse it by adding kinds of condition (status, label, folder, search). An infinite ratio counts as above; "none yet" never does.
+  - **Rules combine with "any" by default**, since it's a list of candidates to look through, not a filter to trust; the dialog switches to "all". The rules and their values are remembered per device (`cleanUpRules` in `view.ts`). Defaults: seeding over 30 days, ratio above 2, no activity for 14 days, finished; all on.
+  - **No activity:** Transmission keeps one `activity_date` for uploads and downloads, so for a complete torrent it's the last upload. One that never transferred counts from when it finished, else when it was added.
+  - **Dialog (`CleanUpDialog.tsx`):** the rules, then the matching torrents biggest first, each with a checkbox, its folder and labels under its name, size, ratio, seeding time and last activity. Nothing starts checked; Select All, Select None and the header checkbox do the rest. The footer counts the checked ones and the space their files take, beside Remove… and Remove and Delete Files…, which go through the usual confirm (`remove` in `actions.tsx` now says whether it went through). The list follows the poller, so removed torrents drop out.
+  - **Space** is what a torrent has downloaded (its wanted size less what's left), so a part-done one isn't counted in full.
+  - **Opening it:** the broom in the toolbar beside Add, or ⇧⌘K / Ctrl+Shift+K (in Settings › Keyboard Shortcuts).
+  - **Mock server:** torrents with set ratios and idle times (`ratio`, `idle_days` in its library), so each rule has something to match: a finished one (LibreOffice, stopped at ratio 2.3), idle seeds (Spring, Nosferatu), long seeds and high ratios.
+  - **Checked** in the dev app against the mock on CachyOS: each rule alone and combined, any and all, no rules and no matches, Select All/None and the header checkbox, Remove and Remove and Delete Files (and Cancel), Esc, the toolbar button, ⇧⌘K, and the rules remembered after a reload.
+  - **Tests:** the UI has no test runner, so the matching and totals were checked with a throwaway `node --test` script, not one in the repo.
 
 **11. Packaging**
 - macOS: `.app` / `.dmg`, unsigned.
 - CachyOS: `packaging/arch/PKGBUILD` building from the local checkout, installing the `.desktop` with `MimeType=x-scheme-handler/magnet;application/x-bittorrent;`. Depends on `libayatana-appindicator` for the tray (loaded at run time; without it the app runs with no tray icon, and Settings › General says so).
 - Optional: GitHub Actions checks (Linux), like Magnitide's.
 - Done (ported from Magnitide's setup):
-  - **Releases (`.github/workflows/release.yml`):** a `v<version>` tag builds macOS (Apple silicon and Intel `.dmg`s, ad-hoc signed: no Apple Developer ID, so Gatekeeper asks once) and Linux (`.AppImage`, `.deb`, `.rpm`, on Ubuntu 22.04 for an older glibc) into a draft release. The tag must match the version in `Cargo.toml` and `package.json`. No Windows yet: untested.
+  - **Releases (`.github/workflows/release.yml`):** a `v<version>` tag builds macOS (Apple silicon and Intel `.dmg`s, ad-hoc signed: no Apple Developer ID, so Gatekeeper asks once) and Linux (`.AppImage`, `.deb`, `.rpm`, on Ubuntu 22.04 for an older glibc) into a draft release. The tag must match the version in `Cargo.toml` and `package.json`. No Windows: untested, and set aside until someone asks for it.
   - **Updater (`updates.rs`, Settings › About):** checks the latest release's `latest.json` soon after launch and daily (can be turned off), a toast when it finds one, and Update and Restart. Installers are signed with the updater key (a repository secret; its public half is in `tauri.conf.json`). Copies a package manager owns (the Arch package) and source builds say so instead. `docs/releasing.md` has the steps. The updater uses the system's TLS (native-tls), not its default rustls: that turns on rustls in the reqwest the Transmission client shares, with no crypto provider, and every client panicked when created (found by building a release and running it).
-  - **Arch (`packaging/aur/transceiver-bin`):** the release `.deb` repackaged, with `.SRCINFO` and `scripts/aur-update.sh` for each release. The AUR isn't taking registrations, so for now it installs from the folder with `makepkg -si`. Checked in an Arch container with namcap.
+  - **Arch (`packaging/aur/transceiver-bin`):** the release `.deb` repackaged, with `.SRCINFO` and `scripts/aur-update.sh` for each release. The AUR isn't taking registrations (still closed in December 2026), so for now it installs from the folder with `makepkg -si`. Checked in an Arch container with namcap.
+  - **Any Linux (`install.sh`):** downloads the latest release's AppImage, checks it against `SHA256SUMS`, and installs it in `~/.local` with the `xcvr` command, the icon and `Transceiver.desktop`, without sudo. It becomes the handler for magnet links and `.torrent` files unless something else already is. `--uninstall` removes it. The app updates itself from then on. The release workflow attaches `install.sh`, `transceiver.png` and `SHA256SUMS` to each release.
+  - **AppImage window icon:** an AppImage isn't installed, so it writes its own hidden desktop entry (as dev builds do) for KWin to find its icon, and removes it once a package is installed.
   - **Checks (`.github/workflows/checks.yml`):** fmt, clippy, tests and the container suite, and the UI's lint and build, on pushes to `main` and pull requests.
   - **Names:** the binary Cargo builds is `Transceiver`, so a dev run (no app bundle) shows that in the Dock; packaging renames it to `xcvr` (`mainBinaryName`), the installed command and the Linux desktop entry's `Exec`.
   - **Smaller Linux packages:** release builds strip their debug info (keeping symbol names), so the `.deb` went from 33 MB to 9 MB.
 
-MVP = phases 1–9. Phase 10 and the brief's "Later" items (multiple host profiles UI, saved filters, tracker editing) follow.
+**12. Smart Rename (0.2.0)**
+- Names a torrent's folder and files for a TV or movie library, as Plex, Jellyfin and Kodi expect them. It wasn't in the brief.
+- Done:
+  - **Planning (`naming.rs`):** pure, names in and names out, so the plan is shown before anything changes. Shows become `Show (Year) - s01e01 - Title.mkv` in `Season 01`, with the season and episode read from `S01E01`, `1x01`, or an episode number in a season's folder. Movies become `Title (Year)/Title (Year).mkv`. Subtitles keep their language tags; samples, extras and `.nfo` files keep their names.
+  - **Renaming (`renames.rs`):** files first, then folders, then the torrent, planned again from the names Transmission reports. The original name is remembered as before.
+  - **Where:** the add dialog (for one `.torrent` file; Transmission can't name things as it adds them, so it's renamed just after), and Smart Rename… in the torrent's menu, the inspector and the Rename dialog. The UI is `NamesPanel.tsx`.
+  - **Titles (`tmdb.rs`, `tvmaze.rs`):** TMDB with the user's own key (Settings › General, kept in the keychain) for shows and movies. Without a key, TVmaze gives a show's episode titles with no setup. Placeholder titles ("Episode 1", "TBA") are skipped for the file's own.
+  - **Metainfo:** `read_metainfo` lists a `.torrent`'s files and sizes as Transmission names them, so names can be planned before adding. A container test renames files and then the folder straight after adding.
+
+## What's left
+
+MVP = phases 1–9, all done, as are phases 10 to 12. Transceiver is in daily use on the mini (connecting to localhost), a MacBook and the CachyOS machine (both over the LAN). Still to build, in this order:
+
+1. **Saved filters:** named combinations of status, label, folder and search. A clean-up rule is close to a saved filter with a remove button, so they should build on the Clean Up view's conditions (`cleanup.ts`) by adding kinds of condition.
+2. **Tracker editing:** the client already sends `tracker_list` with `torrent_set`; it needs an app command and an editor in the Trackers tab.
+3. **Multiple host profiles UI:** `profiles.rs` stores a list but only the active profile is editable. Low priority while every computer talks to one Transmission.
+
+Set aside: Windows (until someone asks) and publishing to the AUR (until it reopens).
 
 ## Answered
 
 1. **Grouping by label:** Gmail-style. A torrent with two labels shows in both groups, plus an "Unlabeled" group. Selection is by hash, so selecting a torrent highlights it in every group it appears in, and bulk actions never run twice. A torrent's first label still sorts first in its label chips, in case a "primary label" idea is wanted later.
 2. **Integration tests:** OrbStack on the Mac runs the Transmission container; the same tests run on CachyOS with Docker or Podman.
-3. **GitHub:** a private repo under `obscuredetour`, set up when CI is wanted.
+3. **GitHub:** `obscuredetour/xcvr`, with checks and releases (phase 11).

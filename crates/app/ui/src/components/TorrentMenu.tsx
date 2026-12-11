@@ -63,7 +63,7 @@ function TorrentMenu(props: { x: number; y: number; hashes: string[] }) {
   const ts = () => props.hashes.map((h) => torrent(h));
   const anyRunning = () => ts().some(isRunning);
   const anyStopped = () => ts().some((t) => t?.status === 0);
-  const run = (fn: () => Promise<void>) => () => void fn();
+  const run = (fn: () => Promise<unknown>) => () => void fn();
 
   return (
     <ContextMenu
