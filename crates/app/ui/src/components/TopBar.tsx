@@ -1,5 +1,6 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { onCleanup, onMount, Show } from 'solid-js';
+import BroomSparkles from 'lucide-solid/icons/broom-sparkles';
 import PanelLeft from 'lucide-solid/icons/panel-left';
 import PanelRight from 'lucide-solid/icons/panel-right';
 import Pause from 'lucide-solid/icons/pause';
@@ -13,7 +14,7 @@ import Trash from 'lucide-solid/icons/trash';
 import Turtle from 'lucide-solid/icons/turtle';
 import X from 'lucide-solid/icons/x';
 
-import { act, chosen, isRunning, remove } from '../actions';
+import { act, chosen, isRunning, remove, setCleaningUp } from '../actions';
 import { openAdd } from '../adder';
 import { isConnected, session, setTurtle } from '../connection';
 import { deleteKeys } from '../keys';
@@ -173,6 +174,15 @@ export function TopBar(props: Props) {
           onClick={() => openAdd()}
         >
           <Icon of={Plus} size={16} />
+        </button>
+        <button
+          class={iconButton}
+          title={`Clean up: find torrents to remove (${keys('mod+shift+K')})`}
+          aria-label="Clean up"
+          disabled={!isConnected()}
+          onClick={() => setCleaningUp(true)}
+        >
+          <Icon of={BroomSparkles} size={16} />
         </button>
         <span class="mx-1 h-4 w-px bg-line" aria-hidden="true" />
         {/* What to do with the selection. */}

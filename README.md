@@ -33,6 +33,8 @@ SolidJS, so it's small and quick.
 - **Menu bar and tray.** Speeds at a glance, pause or resume everything, add a magnet from the clipboard. Notifications
   when downloads finish, launch at login, and a shortcut to bring the window forward.
 - **Themes.** Light and dark, plus Sepia, Catppuccin and Dracula, with accent colours and an adjustable interface size.
+- **Clean Up.** Find torrents worth removing: seeding for a long time, past a ratio, idle, or finished. Check the
+  ones to go and see the space they'd free, then remove them, with or without their files.
 - **Keyboard shortcuts** for nearly everything (Settings › Keyboard Shortcuts lists them).
 
 | Grouped by folder | A torrent's files |

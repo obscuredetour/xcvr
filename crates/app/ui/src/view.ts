@@ -2,6 +2,7 @@
 
 import { createSignal } from 'solid-js';
 
+import { type CleanUpRules, parseRules } from './cleanup';
 import { storage } from './storage';
 
 /** Alternating row colours in the torrent table; on unless turned off. */
@@ -251,3 +252,16 @@ export function toggleSection(id: string): void {
 /** The search box's text (not kept between launches). */
 const [query, setQuery] = createSignal('');
 export { query, setQuery };
+
+// ---------- Clean Up ----------
+
+/** Clean Up's rules, as last set on this device. */
+const [cleanUpRules, setCleanUpRulesSignal] = createSignal<CleanUpRules>(
+  parseRules(storedJson('cleanUpRules', isRecord, {})),
+);
+export { cleanUpRules };
+
+export function setCleanUpRules(rules: CleanUpRules): void {
+  setCleanUpRulesSignal(rules);
+  storage.set('cleanUpRules', JSON.stringify(rules));
+}

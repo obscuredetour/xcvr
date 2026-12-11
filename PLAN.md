@@ -191,6 +191,16 @@ Each phase ends with something runnable on both the Mac and the CachyOS machine.
 **10. Clean up view**
 - A dialog or saved view that lists candidates: seeding longer than N days, ratio above X, no upload activity in N days, or finished (hit its seed limit).
 - Checkbox list with totals (space freed), bulk remove with or without data. All from fields the poller already has, so it's cheap.
+- Done:
+  - **Matching (`cleanup.ts`):** pure functions over the polled torrents, no new RPC fields. A `Condition` is one test (seeding longer than N days, ratio above X, no activity for N days, finished); `meets` combines a list with "any" or "all", and no conditions match nothing. Saved filters can reuse it by adding kinds of condition (status, label, folder, search). An infinite ratio counts as above; "none yet" never does.
+  - **Rules combine with "any" by default**, since it's a list of candidates to look through, not a filter to trust; the dialog switches to "all". The rules and their values are remembered per device (`cleanUpRules` in `view.ts`). Defaults: seeding over 30 days, ratio above 2, no activity for 14 days, finished; all on.
+  - **No activity:** Transmission keeps one `activity_date` for uploads and downloads, so for a complete torrent it's the last upload. One that never transferred counts from when it finished, else when it was added.
+  - **Dialog (`CleanUpDialog.tsx`):** the rules, then the matching torrents biggest first, each with a checkbox, its folder and labels under its name, size, ratio, seeding time and last activity. Nothing starts checked; Select All, Select None and the header checkbox do the rest. The footer counts the checked ones and the space their files take, beside Remove… and Remove and Delete Files…, which go through the usual confirm (`remove` in `actions.tsx` now says whether it went through). The list follows the poller, so removed torrents drop out.
+  - **Space** is what a torrent has downloaded (its wanted size less what's left), so a part-done one isn't counted in full.
+  - **Opening it:** the broom in the toolbar beside Add, or ⇧⌘K / Ctrl+Shift+K (in Settings › Keyboard Shortcuts).
+  - **Mock server:** torrents with set ratios and idle times (`ratio`, `idle_days` in its library), so each rule has something to match: a finished one (LibreOffice, stopped at ratio 2.3), idle seeds (Spring, Nosferatu), long seeds and high ratios.
+  - **Checked** in the dev app against the mock on CachyOS: each rule alone and combined, any and all, no rules and no matches, Select All/None and the header checkbox, Remove and Remove and Delete Files (and Cancel), Esc, the toolbar button, ⇧⌘K, and the rules remembered after a reload.
+  - **Tests:** the UI has no test runner, so the matching and totals were checked with a throwaway `node --test` script, not one in the repo.
 
 **11. Packaging**
 - macOS: `.app` / `.dmg`, unsigned.

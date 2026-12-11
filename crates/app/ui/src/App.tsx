@@ -1,6 +1,16 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 
-import { chosen, openHere, openTorrentMenu, remove, renameTorrent, setLocation, toggleRunning } from './actions';
+import {
+  chosen,
+  openHere,
+  openTorrentMenu,
+  remove,
+  renameTorrent,
+  setCleaningUp,
+  setLocation,
+  toggleRunning,
+} from './actions';
+import { CleanUpHost } from './components/CleanUpDialog';
 import { TorrentDialogsHost } from './components/TorrentDialogs';
 import { watchInspector } from './inspector';
 import { AddDialogHost, chooseTorrentFiles, openAdd, watchInbox, watchPaste } from './adder';
@@ -84,6 +94,12 @@ export function App() {
       e.preventDefault();
       if (e.key === 'n') openAdd();
       else void chooseTorrentFiles();
+      return;
+    }
+    // ⇧⌘K: Clean Up. `code`, since Shift changes the key.
+    if (cmd && e.shiftKey && !e.altKey && e.code === 'KeyK' && isConnected()) {
+      e.preventDefault();
+      setCleaningUp(true);
       return;
     }
     if (inField || target.closest('textarea, [role=menu]')) return;
@@ -213,6 +229,7 @@ export function App() {
       <DropOverlay />
       <TorrentMenuHost />
       <TorrentDialogsHost />
+      <CleanUpHost />
       <ConfirmHost />
       <QuestionHost />
       <Toast />

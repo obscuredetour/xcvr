@@ -38,9 +38,12 @@ export function toggleRunning(hashes: string[] = chosen()): Promise<void> {
 const nameOf = (hashes: string[]) =>
   hashes.length === 1 ? `“${torrent(hashes[0]!)?.name ?? 'this torrent'}”` : `${hashes.length} torrents`;
 
-/** Remove torrents, after asking; `withData` deletes their downloaded files on the host too. */
-export async function remove(withData: boolean, hashes: string[] = chosen()): Promise<void> {
-  if (!hashes.length) return;
+/**
+ * Remove torrents, after asking; `withData` deletes their downloaded files on the host too.
+ * True once they're removed (not when cancelled or when it failed).
+ */
+export async function remove(withData: boolean, hashes: string[] = chosen()): Promise<boolean> {
+  if (!hashes.length) return false;
   const many = hashes.length > 1;
   const ok = await confirm({
     title: withData ? `Remove and delete ${many ? 'their' : 'its'} files?` : `Remove ${nameOf(hashes)}?`,
@@ -57,13 +60,19 @@ export async function remove(withData: boolean, hashes: string[] = chosen()): Pr
     confirm: withData ? 'Remove and Delete Files' : many ? `Remove ${hashes.length} Torrents` : 'Remove',
     danger: true,
   });
-  if (!ok) return;
+  if (!ok) return false;
   try {
     await api.removeTorrents(hashes, withData);
+    return true;
   } catch (err) {
     toast(errorMessage(err), { error: true });
+    return false;
   }
 }
+
+/** Whether the Clean Up dialog is open (<CleanUpHost/>). */
+const [cleaningUp, setCleaningUp] = createSignal(false);
+export { cleaningUp, setCleaningUp };
 
 /** Copy the magnet links of torrents, one per line. */
 export async function copyMagnets(hashes: string[] = chosen()): Promise<void> {
