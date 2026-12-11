@@ -101,7 +101,7 @@
     --lights-w: 0px;
   }
   /* The traffic lights are drawn at a fixed size and place
-     (trafficLightPosition in tauri.conf.json: centred in 44px), so the row
+     (window.rs, by macOS version: centred in 44px), so the row
      holding them and the room left for them stay native size at any
      interface size (--zoom, set by zoom.ts); the row only grows to fit its
      zoomed controls. macOS hides them in full screen (data-fullscreen,

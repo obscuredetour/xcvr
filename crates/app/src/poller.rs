@@ -365,7 +365,7 @@ impl<R: Runtime> Task<R> {
     fn interval(&self) -> Duration {
         let visible = self
             .app
-            .get_webview_window("main")
+            .get_webview_window(crate::window::MAIN)
             .is_some_and(|w| w.is_visible().unwrap_or(true) && !w.is_minimized().unwrap_or(false));
         if visible { VISIBLE_INTERVAL } else { HIDDEN_INTERVAL }
     }

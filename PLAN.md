@@ -17,6 +17,7 @@ Companion to the project brief. Decisions here override the brief where they dif
 | Secrets | RPC password in the system keychain via Magnitide's `keys.rs` (macOS Keychain / KWallet via Secret Service). |
 | Linux target | CachyOS, Plasma, Wayland. Package with a local PKGBUILD, not `.deb`/`.rpm`. |
 | Path mapping | SMB is mounted on both clients, so Open/Reveal moves up into the inspector work. |
+| macOS traffic lights | Releases build with the macOS 26 SDK, so macOS 26 draws the new style and macOS 15 and earlier the classic one, which need different offsets. The main window is made in Rust (`crates/app/src/window.rs`, `"create": false` in tauri.conf.json) with the offset picked from macOS's version at startup, since Tauri places the lights only when a window is made: `{16, 24}` on 26 and later, `{16, 20}` on 15 and earlier. `XCVR_TRAFFIC_LIGHTS=x,y` overrides it, for lining them up. Same as Magnitide. |
 
 ## Reuse map from Magnitide
 
