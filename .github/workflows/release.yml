@@ -35,7 +35,8 @@ jobs:
   build:
     name: Build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # The Intel macOS build alone takes about 55 minutes.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
