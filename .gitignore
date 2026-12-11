@@ -1,5 +1,6 @@
 /target
 .DS_Store
+.claude/
 
 # makepkg's downloads, build folders and packages, from installing the Arch package from its folder
 /packaging/aur/transceiver-bin/src/
