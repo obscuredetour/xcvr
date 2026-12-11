@@ -114,7 +114,7 @@ pub fn receive<R: Runtime>(app: &AppHandle<R>, asked: Asked) {
 
 /// Bring the main window forward (it may be hidden in the tray, or minimized).
 pub fn show_window<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = app.get_webview_window(crate::window::MAIN) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();

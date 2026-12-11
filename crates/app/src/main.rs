@@ -23,6 +23,7 @@ mod tmdb;
 mod tray;
 mod tvmaze;
 mod updates;
+mod window;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -65,6 +66,8 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            // Made here, not from tauri.conf.json, to place macOS's traffic lights (window.rs).
+            window::create(app.handle())?;
             let dir = app.path().app_config_dir()?;
             let secrets = Arc::new(Secrets::new(dir.join("secrets.json")));
             let profiles = Profiles::load(dir.join("connections.json"));
@@ -92,7 +95,7 @@ fn main() {
                 let _ = desktop::sync_entry(&data, &app_data);
             }
 
-            // The window starts hidden (tauri.conf.json): shown now, unless launched at login.
+            // The window starts hidden (tauri.conf.json, window.rs): shown now, unless launched at login.
             let args: Vec<String> = std::env::args().skip(1).collect();
             if !args.iter().any(|a| a == HIDDEN_ARG) {
                 inbox::show_window(app.handle());
